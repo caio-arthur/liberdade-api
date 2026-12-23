@@ -1,119 +1,48 @@
-# 🚀 Liberdade Financeira (v1.0)
+# Liberdade API
 
-Sistema de Gestão de Evolução Patrimonial focado no atingimento da independência financeira através de estratégias de **alocação de ativos** e **rebalanceamento inteligente**.
+API para acompanhar uma carteira de investimentos, registrar aportes e compras e estimar o tempo até uma meta de renda mensal. O projeto também inclui rotinas de atualização de dados de mercado e envio de notificações via ntfy.sh.
 
-O projeto foi desenhado para acompanhar o investidor desde a fase de **acumulação inicial** até a **geração de renda passiva** suficiente para cobrir os custos de vida.
+## Exemplo de projeção
 
----
+Abra no Swagger a operação `GET /api/carteira/previsao`. Após autenticar com um usuário do ambiente local, informe um aporte mensal hipotético de R$ 1.500 e uma meta de renda de R$ 450 por mês:
 
-## 🎯 Objetivo do Projeto
+```http
+GET /api/carteira/previsao?AporteMensal=1500&MetaRendaMensal=450
+Authorization: Bearer <token-local>
+```
 
-Gerenciar as três etapas fundamentais da liberdade financeira:
+A simulação parte das posições registradas na carteira e usa a taxa mensal esperada do ativo de referência. Quando a taxa de referência está ausente ou é inválida, o código usa 0,85% ao mês. Esse valor é uma premissa da simulação. O retorno inclui patrimônio atual, patrimônio necessário, renda mensal estimada e prazo projetado para atingir a meta. A data calculada depende do patrimônio cadastrado e da taxa usada.
 
-- **Acumulação**  
-  Aportes mensais em Renda Fixa (Tesouro Selic) até cobrir o custo de moradia.
+## Como executar localmente
 
-- **Transição**  
-  Migração gradual para Renda Variável (FIIs de Papel e Tijolo) visando geração de fluxo de caixa isento.
+Com Git e o SDK .NET 9 instalados:
 
-- **Risco / Empreendedorismo**  
-  Uso do excedente da renda passiva para novos empreendimentos.
-
----
-
-## ✨ Funcionalidades Principais
-
-- **Projeção Financeira**  
-  Endpoint de inteligência que calcula, com base no aporte mensal e rendimentos, a data para atingir a liberdade financeira.
-
-- **Gestão de Carteira**  
-  Controle de ativos (Renda Fixa, FIIs, Ações) e transações (Aportes, Compras, Vendas, Proventos).
-
-- **Notificações Motivacionais**  
-  Integração com **ntfy.sh** para envio de alertas sobre progresso das metas e lembretes de investimento.
-
-- **Background Jobs**  
-  Workers responsáveis por atualizar dados de mercado e processar notificações em segundo plano.
-
----
-
-## 🛠 Tech Stack
-
-O projeto utiliza **.NET 9**, seguindo os princípios da **Clean Architecture** e **CQRS**:
-
-- **Core:** .NET 9 (Minimal API)  
-- **Arquitetura:** Clean Architecture + CQRS  
-- **Banco de Dados:** SQLite (`liberdade.db`) com Entity Framework Core 9  
-- **Mensageria Interna:** MediatR (Mediator Pattern)  
-- **Consultas Dinâmicas:** Gridify  
-- **Notificações:** Integração HTTP com ntfy.sh  
-
----
-
-## 🏗 Estrutura da Arquitetura
-
-A solução é modularizada para garantir separação de responsabilidades:
-
-| Camada        | Responsabilidade |
-|---------------|------------------|
-| **Domain (Core)** | Entidades, regras de negócio, enums e constantes. Sem dependências externas. |
-| **Application**  | Casos de uso (Commands/Queries), DTOs e interfaces. Onde reside o CQRS. |
-| **Infrastructure** | Implementação de acesso a dados (EF Core), migrations e serviços externos. |
-| **API** | Pontos de entrada (endpoints), configuração de DI e workers. |
-
----
-
-## 🔌 API Endpoints (Visão Geral)
-
-A API expõe funcionalidades RESTful para interação com front-end ou clientes HTTP.
-
-### 🧠 Inteligência
-- `GET /api/recomendacao`  
-  Retorna sugestão de compra baseada no aporte disponível e no rebalanceamento da carteira.
-
-- `GET /api/previsao`  
-  Calcula a curva de patrimônio e estima a data de atingimento das metas de renda passiva.
-
-### 💰 Transações
-- `POST /api/transacoes/aporte`  
-  Registro de entrada de capital (dinheiro novo).
-
-- `POST /api/transacoes/compra`  
-  Execução de ordens de compra de ativos.
-
-### 📊 Ativos & Mercado
-- `GET /api/ativos`  
-  Listagem de ativos com dados de preço atual e performance.
-
-- `POST /api/ativos`  
-  Cadastro de novos ativos monitorados.
-
----
-
-## ⚙️ Workers (Serviços em Segundo Plano)
-
-O sistema possui serviços que rodam independentemente das requisições HTTP:
-
-- **AtualizarMercadoWorker**  
-  Mantém cotações, taxas (Selic) e rendimentos atualizados periodicamente.
-
-- **NotificacaoInvestimentosWorker**  
-  Monitora metas e envia insights motivacionais ao usuário.
-
----
-
-## 🚀 Como Executar
-
-1. Certifique-se de ter o **.NET SDK 9** instalado.  
-2. Clone o repositório.  
-3. Rode a aplicação:
 ```bash
+git clone https://github.com/caio-arthur/liberdade-api.git
+cd liberdade-api
+dotnet dev-certs https --trust
 dotnet run --project src/API
 ```
-4. Acesse o Swagger em:
-https://localhost:8080/swagger 
 
-## Migrações de Banco de Dados
+Abra [https://localhost:8080/swagger](https://localhost:8080/swagger), ou use o endereço indicado no terminal. Para testar as rotas protegidas no Swagger, obtenha um token em `POST /api/auth/login` com um usuário configurado no ambiente local.
 
-- Para aplicar migrações do Entity Framework Core, utilize o seguinte comando:
-  dotnet ef migrations add "Example" -p src/Infrastructure -s src/API -o Migrations
+## Outras operações
+
+| Operação | Finalidade |
+| --- | --- |
+| `GET /api/carteira/posicao` | Acompanhar a posição da carteira |
+| `GET /api/carteira/historico/patrimonio` | Consultar o histórico patrimonial |
+| `GET /api/ativos` | Consultar os ativos cadastrados |
+| `POST /api/transacoes/aporte` | Registrar um aporte |
+| `POST /api/transacoes/compra` | Registrar a compra de um ativo |
+| `POST /api/rotinas/atualizar-mercado` | Acionar a atualização dos dados de mercado |
+
+## Arquitetura
+
+A API ASP.NET Core usa .NET 9, Entity Framework Core com SQLite, CQRS com MediatR e Gridify. A solução separa [Domain](src/Domain), [Application](src/Application), [Infrastructure](src/Infrastructure) e [API](src/API). Os [workers](src/API/Workers) executam rotinas em segundo plano. O [cálculo da projeção](src/Application/Handlers/Previsoes/Queries/GetPrevisaoQuery.cs) fica na camada de aplicação.
+
+Para gerar uma migração com a ferramenta `dotnet-ef` 9:
+
+```bash
+dotnet ef migrations add NomeDaMigracao --project src/Infrastructure --startup-project src/API --output-dir Migrations
+```
